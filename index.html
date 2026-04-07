@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Floatchat 3D Engine</title>
+  </head>
+  <body>
+    <!-- Three.js Canvas Container -->
+    <div id="webgl-container"></div>
+    
+    <!-- UI Overlay Layer -->
+    <div id="ui-layer">
+      <div class="chat-container">
+        <div class="chat-header">
+          <h2>Floatchat <span class="badge">NextGen</span></h2>
+          <div class="status"></div>
+        </div>
+        
+        <div class="chat-messages" id="chat-messages">
+          <div class="message system-msg">
+            <div class="msg-content">Welcome to the 3D Floatchat Environment.</div>
+          </div>
+        </div>
+        
+        <div class="chat-input-area">
+          <input type="text" id="chat-input" placeholder="Type a message to create ripples..." autocomplete="off" />
+          <button id="send-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
