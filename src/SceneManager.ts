@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import ThreeGlobe from 'three-globe';
+// @ts-ignore
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { ARGO_FLOATS } from './argoData';
 import type { ArgoFloat } from './argoData';
@@ -10,6 +11,7 @@ export class SceneManager {
   private renderer: THREE.WebGLRenderer;
   private globe: ThreeGlobe;
   private customModel: THREE.Group | null = null;
+  private globeWrapper: THREE.Group; // Wrapper to handle centering and scaling
   
   // Interactions
   private baseRotationSpeed: number = 0.001;
@@ -22,7 +24,8 @@ export class SceneManager {
     
     // 2. Camera setup
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
-    this.camera.position.set(0, 0, 250); // Slightly closer for a better view
+    this.camera.position.set(0, 0, 250); 
+    this.camera.lookAt(0, 0, 0); // Explicitly look at origin
     this.scene.add(this.camera);
 
     // 3. Renderer setup
@@ -32,29 +35,34 @@ export class SceneManager {
     this.renderer.setClearColor(0x0a0e17, 1);
     container.appendChild(this.renderer.domElement);
 
-    // 4. Initialize ThreeGlobe
+    // 4. Initialize Wrapper
+    this.globeWrapper = new THREE.Group();
+    this.globeWrapper.position.set(0, 0, 0);
+    this.scene.add(this.globeWrapper);
+
+    // 5. Initialize ThreeGlobe
     this.globe = this.createGlobe();
-    this.globe.showGlobe(false); // Hide default sphere
+    this.globe.showGlobe(false); 
     this.globe.showAtmosphere(false);
     
-    this.scene.add(this.globe);
+    this.globeWrapper.add(this.globe);
 
-    // 5. Load Custom GLB Model
+    // 6. Load Custom GLB Model
     this.loadCustomModel();
 
-    // 6. Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    // 7. Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8); // Boosted for visibility
     this.scene.add(ambientLight);
     
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 2.0);
     directionalLight.position.set(200, 100, 200);
     this.scene.add(directionalLight);
 
-    const backLight = new THREE.DirectionalLight(0x4444ff, 1.0);
+    const backLight = new THREE.DirectionalLight(0x4444ff, 1.2);
     backLight.position.set(-200, -100, -200);
     this.scene.add(backLight);
 
-    // 7. Handle Resize
+    // 8. Handle Resize
     window.addEventListener('resize', this.onWindowResize.bind(this));
     
     this.animate();
@@ -67,22 +75,24 @@ export class SceneManager {
       (gltf) => {
         this.customModel = gltf.scene;
         
-        // --- PRECISION CALIBRATION & CENTERING ---
+        // --- PRECISION CALIBRATION ---
         const box = new THREE.Box3().setFromObject(this.customModel);
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
         
-        // Subtract center to pivot around (0,0,0)
-        this.customModel.position.sub(center);
+        // Offset the model inside the wrapper to align its center with pivot (0,0,0)
+        this.customModel.position.x = -center.x;
+        this.customModel.position.y = -center.y;
+        this.customModel.position.z = -center.z;
         
-        // Auto-scale to match ThreeGlobe data layer radius (100)
+        // Scale the WRAPPER instead of the model directly
         const maxDim = Math.max(size.x, size.y, size.z);
         const scale = 200 / maxDim; // 100 radius = 200 diameter
-        this.customModel.scale.set(scale, scale, scale);
+        this.globeWrapper.scale.set(scale, scale, scale);
         
-        // Add to scene at true world center
-        this.scene.add(this.customModel);
-        console.log("Globe calibrated and centered at origin.");
+        // Add to the wrapper
+        this.globeWrapper.add(this.customModel);
+        console.log("Globe perfectly calibrated and centered in wrapper.");
       },
       undefined,
       (error) => {
@@ -98,7 +108,6 @@ export class SceneManager {
         opacity: 0
       }));
 
-    // Map ARGO_FLOATS specifically
     const gData = ARGO_FLOATS.map(f => ({
       lat: f.lat,
       lng: f.lng,
@@ -116,7 +125,6 @@ export class SceneManager {
     return globe;
   }
 
-  // Animates an arc targeted at a specific float
   public triggerArcInteraction(floatId?: string): ArgoFloat | null {
     let target = ARGO_FLOATS[Math.floor(Math.random() * ARGO_FLOATS.length)];
     if (floatId) {
@@ -158,20 +166,14 @@ export class SceneManager {
   private animate() {
     requestAnimationFrame(this.animate.bind(this));
     
-    // Handle dynamic rotation speed
     if (this.rotationDelta > 0) {
-      this.rotationDelta *= 0.95; // Decay
+      this.rotationDelta *= 0.95;
     }
     
     const totalRotation = this.baseRotationSpeed + this.rotationDelta;
     
-    // Rotate Globe (for data layers)
-    (this.globe as any).rotation.y += totalRotation;
-    
-    // Rotate Custom Model (if loaded)
-    if (this.customModel) {
-      this.customModel.rotation.y += totalRotation;
-    }
+    // Rotate the entire wrapper (Globe + Custom Model)
+    this.globeWrapper.rotation.y += totalRotation;
     
     this.renderer.render(this.scene, this.camera);
   }
