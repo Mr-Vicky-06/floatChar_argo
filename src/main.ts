@@ -43,15 +43,23 @@ document.addEventListener('DOMContentLoaded', () => {
     addMessage(userText, 'user');
     chatInput.value = '';
     
-    // Trigger the orbital arc effect on the 3D globe!
+    // Trigger the orbital arc effect on the 3D globe and get the target float data
+    let botResponse = "Affirmative. Transmitting data packet globally. Orbital arc plotted.";
+    
     if (sceneManager) {
-      sceneManager.triggerArcInteraction();
+      const targetFloat = sceneManager.triggerArcInteraction();
+      if (targetFloat) {
+        botResponse = `Telemetry received from **Argo Float #${targetFloat.id}**.\n\n` +
+                      `📍 **Location**: ${targetFloat.lat.toFixed(3)}°N, ${targetFloat.lng.toFixed(3)}°W\n` +
+                      `🌡️ **Temp**: ${targetFloat.temp.toFixed(1)}°C\n` +
+                      `🌊 **Salinity**: ${targetFloat.salinity.toFixed(1)} psu\n` +
+                      `⏲️ **Update**: ${new Date(targetFloat.lastUpdate).toLocaleTimeString()}`;
+      }
     }
 
     // Simulate AI thinking and replying
     setTimeout(() => {
-      // Simulate typing indicator or just reply
-      addMessage("Affirmative. Transmitting data packet globally. Orbital arc plotted.", 'bot');
+      addMessage(botResponse, 'bot');
     }, 1000);
   };
 
